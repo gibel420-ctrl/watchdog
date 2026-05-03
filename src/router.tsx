@@ -6,10 +6,11 @@ import { ConvexProvider } from 'convex/react'
 import { routeTree } from './routeTree.gen'
 
 export function getRouter() {
-  const CONVEX_URL = (import.meta as any).env.VITE_CONVEX_URL!
+  const CONVEX_URL = (import.meta as any).env.VITE_CONVEX_URL
   if (!CONVEX_URL) {
-    console.error('missing envar CONVEX_URL')
+    throw new Error('Missing VITE_CONVEX_URL environment variable')
   }
+  
   const convexQueryClient = new ConvexQueryClient(CONVEX_URL)
 
   const queryClient: QueryClient = new QueryClient({
@@ -17,7 +18,6 @@ export function getRouter() {
       queries: {
         queryKeyHashFn: convexQueryClient.hashFn(),
         queryFn: convexQueryClient.queryFn(),
-        gcTime: 5000,
       },
     },
   })
@@ -28,10 +28,6 @@ export function getRouter() {
       routeTree,
       defaultPreload: 'intent',
       context: { queryClient },
-      scrollRestoration: true,
-      defaultPreloadStaleTime: 0, // Let React Query handle all caching
-      defaultErrorComponent: (err) => <p>{err.error.stack}</p>,
-      defaultNotFoundComponent: () => <p>not found</p>,
       Wrap: ({ children }) => (
         <ConvexProvider client={convexQueryClient.convexClient}>
           {children}
@@ -42,4 +38,10 @@ export function getRouter() {
   )
 
   return router
+}
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof getRouter>
+  }
 }
